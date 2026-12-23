@@ -68,7 +68,7 @@ If the user's project does not already have a `Vagrantfile`, you MUST create a r
 
 **Requirements for the Vagrantfile you create:**
 - Base box: `bento/ubuntu-24.04` by default; keep the `VM_BOX*` overrides so the box source can change without editing the file
-- Sync the project root into the VM: `config.vm.synced_folder ".", "/project", type: "rsync"`
+- Sync the project root into the VM: `config.vm.synced_folder ".", "/project", type: "rsync"`, and keep the default `/vagrant` share disabled
 - Include all three providers (Parallels, libvirt, VirtualBox) so it works on any platform
 - Provision with the actual tools the project needs (inspect the project first — look for `go.mod`, `package.json`, `requirements.txt`, `Makefile`, `Dockerfile`, etc.)
 - Use `set -euo pipefail` in provisioning scripts
@@ -93,7 +93,7 @@ Vagrant.configure("2") do |config|
   config.vm.box_check_update = false
   config.vm.hostname = "dev"
   config.vm.boot_timeout = 300
-  config.ssh.forward_agent = true
+  config.ssh.forward_agent = ENV["VM_FORWARD_AGENT"] == "1"
 
   # ─── Sync project into VM at /project ─────────────────────────────────────
   config.vm.synced_folder ".", "/project", type: "rsync",
@@ -101,6 +101,7 @@ Vagrant.configure("2") do |config|
       ".git/", "node_modules/", "vendor/", ".vagrant/",
       "bin/", "dist/", "build/", ".next/",
     ]
+  config.vm.synced_folder ".", "/vagrant", disabled: true
 
   # ─── Provider: Parallels (Mac Apple Silicon — recommended) ────────────────
   config.vm.provider "parallels" do |prl|
@@ -298,6 +299,7 @@ Environment variables to customize the VM (set before `vagrant up`):
 |----------|---------|---------|
 | `VM_CPUS` | 4 | Number of vCPUs |
 | `VM_MEMORY` | 4096 | RAM in MB |
+| `VM_FORWARD_AGENT` | unset (off) | Set to `1` to forward the host's SSH agent into the VM, for example to clone private repos over SSH |
 | `VM_BOX` | bento/ubuntu-24.04 | Base box name |
 | `VM_BOX_URL` | unset | Where to get the box: a `metadata.json` or `.box` file, as a `file://` or `https://` URL |
 | `VM_BOX_VERSION` | unset (latest) | Box version; leave unset when `VM_BOX_URL` is a `.box` file |
@@ -317,7 +319,8 @@ See [references/vm-contents.md](references/vm-contents.md) for full details on V
 - **Fully disposable** — `vagrant destroy -f` removes everything
 - **Idempotent provisioning** — `vagrant provision` is safe to re-run
 - **Isolated networking** — VM has its own network stack
-- **Source is rsynced** — VM gets a copy; your host repo is never modified by the VM
+- **Source is rsynced** — VM gets a one-way copy; no host folder is shared with the VM
+- **SSH agent stays on the host** — not forwarded unless `VM_FORWARD_AGENT=1`
 - **No persistent state** — destroying the VM removes all data
 - **Vagrantfile is committed** — reusable across sessions; `.vagrant/` is gitignored
 
@@ -334,7 +337,7 @@ Actions:
 4. `vagrant ssh -c "sudo iptables -A INPUT -p tcp --dport 0:442 -j DROP"`
 5. `vagrant ssh -c "sudo iptables -L -n -v"` — verify rules look right
 6. `vagrant ssh -c "sudo iptables-save > /project/firewall.rules"` — export if good
-7. `vagrant rsync` to get rules file back, or `vagrant destroy -f` to scrap
+7. `vagrant ssh --no-tty -c "cat /project/firewall.rules" > firewall.rules` to copy the rules back (`vagrant rsync` only syncs host to VM), or `vagrant destroy -f` to scrap
 
 Result: Firewall rules iterated safely. Host network never touched. Rules exportable.
 

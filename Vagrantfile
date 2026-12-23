@@ -53,7 +53,7 @@ Vagrant.configure("2") do |config|
   config.vm.box_check_update = false
   config.vm.hostname = VM_NAME
   config.vm.boot_timeout = 300
-  config.ssh.forward_agent = true
+  config.ssh.forward_agent = ENV["VM_FORWARD_AGENT"] == "1"
 
   # ─── Provider: Parallels (Mac Apple Silicon — recommended) ───────────────
   # Install: brew install --cask parallels && vagrant plugin install vagrant-parallels
@@ -100,8 +100,8 @@ Vagrant.configure("2") do |config|
       ]
   end
 
-  # Sync vagrant-skill scripts into the VM
-  config.vm.synced_folder ".", "/vagrant-scripts"
+  # The default share is not used; provisioners upload their own scripts.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
 
   # ─── Provision: install deps ─────────────────────────────────────────────
   config.vm.provision "setup", type: "shell" do |s|

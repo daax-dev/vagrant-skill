@@ -11,7 +11,7 @@ lint:
 # ─── Unit Tests (structure/format only, no VM) ──────────────────────────────
 test-unit:
 	@command -v bats >/dev/null 2>&1 || { echo "Install bats-core: brew install bats-core (Mac) or apt-get install bats (Linux)"; exit 1; }
-	bats test/scripts.bats test/skill.bats test/vagrantfile.bats test/box_source.bats
+	bats test/scripts.bats test/skill.bats test/vagrantfile.bats test/box_source.bats test/isolation.bats
 
 # ─── Integration Tests (boots a real VM, requires Vagrant + provider) ───────
 test-integration:

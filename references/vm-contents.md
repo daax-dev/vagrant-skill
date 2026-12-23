@@ -28,7 +28,6 @@ Detailed reference of what's installed inside the VM and where to find it.
 | Path | Contents |
 |------|----------|
 | `/project` | Source code (rsynced from host, if PROJECT_SRC set) |
-| `/vagrant-scripts` | Setup and verify scripts |
 | `/usr/local/go/bin/go` | Go toolchain |
 | `/usr/local/bin/mage` | Mage build tool |
 | `/etc/profile.d/go.sh` | Go PATH configuration (loaded in all shells) |

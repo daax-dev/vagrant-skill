@@ -52,7 +52,8 @@ Vagrant.configure("2") do |config|
     vb.name   = "mac-docker-compose"
   end
 
-  # No synced_folder — example is fully self-contained; provision.sh writes all files inline.
+  # No synced folder — example is fully self-contained; provision.sh writes all files inline.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
 
   # ─── Provision ──────────────────────────────────────────────────────────────
   config.vm.provision "shell", path: "scripts/provision.sh", privileged: true

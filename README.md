@@ -123,6 +123,7 @@ vagrant destroy -f
 | `VM_CPUS` | 4 | Number of vCPUs |
 | `VM_MEMORY` | 4096 | RAM in MB |
 | `VM_NAME` | vagrant-skill-dev | VM hostname |
+| `VM_FORWARD_AGENT` | unset (off) | Set to `1` to forward the host's SSH agent into the VM, for example to clone private repos over SSH |
 | `VM_BOX` | bento/ubuntu-24.04 | Base box name |
 | `VM_BOX_URL` | unset | Where to get the box: a `metadata.json` or `.box` file, as a `file://` or `https://` URL |
 | `VM_BOX_VERSION` | unset (latest) | Box version; leave unset when `VM_BOX_URL` is a `.box` file |

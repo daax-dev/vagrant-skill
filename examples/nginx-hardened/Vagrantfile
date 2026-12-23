@@ -39,6 +39,9 @@ Vagrant.configure("2") do |config|
     vb.name   = "nginx-hardened"
   end
 
+  # No synced folder — example is fully self-contained.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
   # ─── Provision ──────────────────────────────────────────────────────────────
   config.vm.provision "shell", path: "scripts/provision.sh", privileged: true
 end
