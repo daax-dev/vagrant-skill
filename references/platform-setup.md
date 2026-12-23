@@ -79,6 +79,56 @@ export PATH="$PATH:/mnt/c/Program Files/Oracle/VirtualBox"
 vagrant up --provider=virtualbox
 ```
 
+## Box Source
+
+The default box, `bento/ubuntu-24.04`, is downloaded from HashiCorp's public registry. HashiCorp has [scheduled that service to be decommissioned on December 31, 2026](https://www.hashicorp.com/en/blog/hcp-vagrant-deprecation-important-dates-and-migration-guidance); the Vagrant CLI itself remains available. After that date, expect the download to fail. Machines that already have the box installed keep using their copy.
+
+`VM_BOX`, `VM_BOX_URL` and `VM_BOX_VERSION` select another source. They work with the root `Vagrantfile`, the examples and Vagrantfiles created from the `SKILL.md` template.
+
+**Save a copy of an installed box.** `vagrant box list` shows the provider and version to use:
+
+```bash
+vagrant box repackage bento/ubuntu-24.04 <provider> <version>   # writes ./package.box
+```
+
+**Use a `.box` file.** Leave `VM_BOX_VERSION` unset, because Vagrant rejects a version for a bare `.box` file:
+
+```bash
+VM_BOX=local/ubuntu-24.04 VM_BOX_URL=file:///path/to/package.box vagrant up
+```
+
+**Use a `metadata.json`.** This supports versions and several providers. `name` must equal `VM_BOX`:
+
+```json
+{
+  "name": "local/ubuntu-24.04",
+  "versions": [
+    {
+      "version": "202510.26.0",
+      "providers": [
+        {
+          "name": "virtualbox",
+          "architecture": "amd64",
+          "default_architecture": true,
+          "url": "https://boxes.example.com/ubuntu-24.04-virtualbox-amd64.box",
+          "checksum_type": "sha256",
+          "checksum": "<sha256 of the .box file>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+```bash
+VM_BOX=local/ubuntu-24.04 VM_BOX_VERSION=202510.26.0 \
+  VM_BOX_URL=https://boxes.example.com/ubuntu-24.04.json vagrant up
+```
+
+Over HTTP, serve the file with `Content-Type: application/json`; otherwise Vagrant treats it as a `.box` file.
+
+Vagrant only reads `VM_BOX_URL` when no installed box matches `VM_BOX`, so give a replacement box its own name. Only use boxes from a source you trust.
+
 ## Provider Capabilities
 
 | Feature | Parallels (Mac) | libvirt (Linux) | VirtualBox |

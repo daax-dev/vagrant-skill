@@ -67,7 +67,7 @@ See [references/platform-setup.md](references/platform-setup.md) for detailed pr
 If the user's project does not already have a `Vagrantfile`, you MUST create a real, working one in their project directory. This is not a template or example — it must work end-to-end with `vagrant up`.
 
 **Requirements for the Vagrantfile you create:**
-- Base box: `bento/ubuntu-24.04`
+- Base box: `bento/ubuntu-24.04` by default; keep the `VM_BOX*` overrides so the box source can change without editing the file
 - Sync the project root into the VM: `config.vm.synced_folder ".", "/project", type: "rsync"`
 - Include all three providers (Parallels, libvirt, VirtualBox) so it works on any platform
 - Provision with the actual tools the project needs (inspect the project first — look for `go.mod`, `package.json`, `requirements.txt`, `Makefile`, `Dockerfile`, etc.)
@@ -83,8 +83,13 @@ Here is the **base Vagrantfile** — you MUST customize the provisioning section
 VM_CPUS   = Integer(ENV["VM_CPUS"]   || 4)
 VM_MEMORY = Integer(ENV["VM_MEMORY"] || 4096)
 
+# Base box. VM_BOX, VM_BOX_URL and VM_BOX_VERSION select another source.
+VM_BOX = ENV["VM_BOX"].to_s.empty? ? "bento/ubuntu-24.04" : ENV["VM_BOX"]
+
 Vagrant.configure("2") do |config|
-  config.vm.box = "bento/ubuntu-24.04"
+  config.vm.box = VM_BOX
+  config.vm.box_url = ENV["VM_BOX_URL"] unless ENV["VM_BOX_URL"].to_s.empty?
+  config.vm.box_version = ENV["VM_BOX_VERSION"] unless ENV["VM_BOX_VERSION"].to_s.empty?
   config.vm.box_check_update = false
   config.vm.hostname = "dev"
   config.vm.boot_timeout = 300
@@ -293,11 +298,16 @@ Environment variables to customize the VM (set before `vagrant up`):
 |----------|---------|---------|
 | `VM_CPUS` | 4 | Number of vCPUs |
 | `VM_MEMORY` | 4096 | RAM in MB |
+| `VM_BOX` | bento/ubuntu-24.04 | Base box name |
+| `VM_BOX_URL` | unset | Where to get the box: a `metadata.json` or `.box` file, as a `file://` or `https://` URL |
+| `VM_BOX_VERSION` | unset (latest) | Box version; leave unset when `VM_BOX_URL` is a `.box` file |
 
 Example:
 ```bash
 VM_CPUS=8 VM_MEMORY=8192 vagrant up
 ```
+
+The default box is downloaded from HashiCorp's public registry, which is [scheduled to be decommissioned on December 31, 2026](https://www.hashicorp.com/en/blog/hcp-vagrant-deprecation-important-dates-and-migration-guidance). If the box cannot be downloaded, set `VM_BOX` and `VM_BOX_URL` as described in [Box source](references/platform-setup.md#box-source).
 
 See [references/vm-contents.md](references/vm-contents.md) for full details on VM filesystem layout and installed software.
 

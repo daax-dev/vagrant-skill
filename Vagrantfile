@@ -43,8 +43,13 @@ VM_CPUS   = Integer(ENV["VM_CPUS"]   || 4)
 VM_MEMORY = Integer(ENV["VM_MEMORY"] || 4096)
 VM_NAME   = ENV["VM_NAME"] || "vagrant-skill-dev"
 
+# Base box. VM_BOX, VM_BOX_URL and VM_BOX_VERSION select another source.
+VM_BOX = ENV["VM_BOX"].to_s.empty? ? "bento/ubuntu-24.04" : ENV["VM_BOX"]
+
 Vagrant.configure("2") do |config|
-  config.vm.box = "bento/ubuntu-24.04"
+  config.vm.box = VM_BOX
+  config.vm.box_url = ENV["VM_BOX_URL"] unless ENV["VM_BOX_URL"].to_s.empty?
+  config.vm.box_version = ENV["VM_BOX_VERSION"] unless ENV["VM_BOX_VERSION"].to_s.empty?
   config.vm.box_check_update = false
   config.vm.hostname = VM_NAME
   config.vm.boot_timeout = 300

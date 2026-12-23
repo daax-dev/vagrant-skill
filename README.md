@@ -123,11 +123,24 @@ vagrant destroy -f
 | `VM_CPUS` | 4 | Number of vCPUs |
 | `VM_MEMORY` | 4096 | RAM in MB |
 | `VM_NAME` | vagrant-skill-dev | VM hostname |
+| `VM_BOX` | bento/ubuntu-24.04 | Base box name |
+| `VM_BOX_URL` | unset | Where to get the box: a `metadata.json` or `.box` file, as a `file://` or `https://` URL |
+| `VM_BOX_VERSION` | unset (latest) | Box version; leave unset when `VM_BOX_URL` is a `.box` file |
 | `GO_VERSION` | 1.24.3 | Go version to install |
 
 ```bash
 PROJECT_SRC=~/myapp VM_CPUS=8 VM_MEMORY=8192 vagrant up
 ```
+
+### Box source
+
+The default box is downloaded from HashiCorp's public registry, which is [scheduled to be decommissioned on December 31, 2026](https://www.hashicorp.com/en/blog/hcp-vagrant-deprecation-important-dates-and-migration-guidance). After that, expect `vagrant up` to fail on machines that do not already have the box. Set `VM_BOX_URL` to use a copy from elsewhere:
+
+```bash
+VM_BOX=local/ubuntu-24.04 VM_BOX_URL=file:///path/to/ubuntu-24.04.box vagrant up
+```
+
+See [Box source](references/platform-setup.md#box-source) for saving a copy of an installed box and for using a `metadata.json`.
 
 ---
 
@@ -271,7 +284,7 @@ vagrant ssh -c "sudo /project/scripts/my-setup.sh"
 # Lint (shellcheck + ruby syntax)
 make lint
 
-# Unit tests (58 bats tests)
+# Unit tests (no VM needed)
 make test
 
 # Full integration (spins up VM, provisions, verifies, destroys)
