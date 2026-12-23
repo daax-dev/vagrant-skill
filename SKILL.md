@@ -155,7 +155,7 @@ Vagrant.configure("2") do |config|
     # Examples (uncomment / add what the project needs):
     #
     # Go:
-    #   GO_VERSION="1.24.3"
+    #   GO_VERSION="1.27.5"
     #   curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-$(dpkg --print-architecture).tar.gz" \
     #     | tar -C /usr/local -xz
     #   echo 'export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"' > /etc/profile.d/go.sh

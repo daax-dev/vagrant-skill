@@ -107,6 +107,7 @@ Vagrant.configure("2") do |config|
   config.vm.provision "setup", type: "shell" do |s|
     s.path = "scripts/setup.sh"
     s.privileged = true
+    s.env = { "GO_VERSION" => ENV["GO_VERSION"] } unless ENV["GO_VERSION"].to_s.empty?
   end
 
   # ─── Provision: verify everything works ──────────────────────────────────

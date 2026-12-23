@@ -25,15 +25,12 @@ warn()  { echo -e "${YELLOW}[WARN]${NC}  $*"; }
 error() { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
 # ─── Versions ────────────────────────────────────────────────────────────────
-GO_VERSION="${GO_VERSION:-1.24.3}"
+GO_VERSION="${GO_VERSION:-1.27.5}"
 
 ARCH=$(uname -m)
 
-# ─── Preflight ───────────────────────────────────────────────────────────────
-info "Checking prerequisites..."
-[[ $EUID -eq 0 ]] || error "Must run as root"
-
-info "Prerequisites OK: root, arch=$ARCH"
+# Prefix for the paths install_go writes. Empty in a VM; tests set it.
+ROOT=""
 
 # ─── 1. System packages ────────────────────────────────────────────────────
 install_system_deps() {
@@ -94,19 +91,27 @@ install_docker() {
 }
 
 # ─── 3. Go ──────────────────────────────────────────────────────────────────
+GO_STAGING=""
+remove_go_staging() {
+    [[ -z "$GO_STAGING" ]] || rm -rf "$GO_STAGING"
+}
+
+# The installed Go is only replaced once its successor is downloaded, verified
+# and extracted, so a failure at any step leaves it in place.
 install_go() {
-    if [[ -x /usr/local/go/bin/go ]]; then
+    local prefix="${ROOT}/usr/local"
+
+    if [[ -x "${prefix}/go/bin/go" ]]; then
         local installed_ver
-        installed_ver=$(/usr/local/go/bin/go version | awk '{print $3}' | tr -d 'go')
+        installed_ver=$("${prefix}/go/bin/go" version | awk '{print $3}' | tr -d 'go')
         if [[ "$installed_ver" == "$GO_VERSION" ]]; then
             info "Go already installed: v${installed_ver}"
             return 0
         fi
-        info "Upgrading Go from v${installed_ver} to v${GO_VERSION}..."
-        rm -rf /usr/local/go
+        info "Replacing Go v${installed_ver} with v${GO_VERSION}..."
+    else
+        info "Installing Go v${GO_VERSION}..."
     fi
-
-    info "Installing Go v${GO_VERSION}..."
 
     # Determine arch for Go download
     local go_arch
@@ -119,30 +124,35 @@ install_go() {
 
     local go_tarball="go${GO_VERSION}.linux-${go_arch}.tar.gz"
     local go_base_url="https://go.dev/dl"
-    local tmpdir
-    tmpdir="$(mktemp -d)"
 
-    curl -fsSL "${go_base_url}/${go_tarball}" -o "${tmpdir}/${go_tarball}"
+    # Same filesystem as the destination, so the final mv is a rename.
+    GO_STAGING="$(mktemp -d "${prefix}/.go-staging.XXXXXX")"
+    trap remove_go_staging EXIT
+
+    curl -fsSL "${go_base_url}/${go_tarball}" -o "${GO_STAGING}/${go_tarball}" \
+        || error "Could not download ${go_tarball}"
 
     info "Verifying Go tarball checksum..."
     # Get expected hash from Go's JSON download API
     local expected_hash
-    expected_hash=$(curl -fsSL "https://go.dev/dl/?mode=json&include=all" \
-        | jq -r ".[] | select(.version==\"go${GO_VERSION}\") | .files[] | select(.filename==\"${go_tarball}\") | .sha256")
+    expected_hash=$(curl -fsSL "${go_base_url}/?mode=json&include=all" \
+        | jq -r ".[] | select(.version==\"go${GO_VERSION}\") | .files[] | select(.filename==\"${go_tarball}\") | .sha256") \
+        || error "Could not fetch the Go checksum list"
+    [[ -n "$expected_hash" ]] || error "No published checksum for ${go_tarball}"
 
-    if [[ -z "$expected_hash" ]]; then
-        warn "Could not fetch checksum from Go API — skipping verification"
-    else
-        echo "${expected_hash}  ${go_tarball}" > "${tmpdir}/checksum"
-        (cd "${tmpdir}" && sha256sum -c checksum)
-    fi
+    echo "${expected_hash}  ${go_tarball}" > "${GO_STAGING}/checksum"
+    (cd "$GO_STAGING" && sha256sum -c checksum) \
+        || error "Checksum mismatch for ${go_tarball}"
 
-    info "Extracting Go to /usr/local..."
-    tar -C /usr/local -xzf "${tmpdir}/${go_tarball}"
-    rm -rf "${tmpdir}"
+    info "Extracting Go to ${prefix}..."
+    tar -C "$GO_STAGING" -xzf "${GO_STAGING}/${go_tarball}" \
+        || error "Could not extract ${go_tarball}"
+    rm -rf "${prefix}/go"
+    mv "${GO_STAGING}/go" "${prefix}/go"
+    remove_go_staging
 
     # Make Go available system-wide (login + non-login shells)
-    cat > /etc/profile.d/go.sh << 'GOEOF'
+    cat > "${ROOT}/etc/profile.d/go.sh" << 'GOEOF'
 export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"
 export GOPATH="$HOME/go"
 GOEOF
@@ -184,27 +194,38 @@ install_kvm_tools() {
 }
 
 # ─── Run ─────────────────────────────────────────────────────────────────────
-info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-info "vagrant-skill: dev environment setup"
-info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+main() {
+    info "Checking prerequisites..."
+    [[ $EUID -eq 0 ]] || error "Must run as root"
+    info "Prerequisites OK: root, arch=$ARCH"
 
-install_system_deps
-install_docker
-install_go
-install_mage
-install_kvm_tools
+    info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info "vagrant-skill: dev environment setup"
+    info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-info ""
-info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-info "Setup complete!"
-info ""
-info "  Tooling:    Go, Docker, mage, build-essential"
-info "  KVM:        $(test -e /dev/kvm && echo 'available' || echo 'not available')"
-if [[ -d /project ]]; then
-    info "  Project:    /project (synced from host)"
+    install_system_deps
+    install_docker
+    install_go
+    install_mage
+    install_kvm_tools
+
+    info ""
+    info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info "Setup complete!"
+    info ""
+    info "  Tooling:    Go, Docker, mage, build-essential"
+    info "  KVM:        $(test -e /dev/kvm && echo 'available' || echo 'not available')"
+    if [[ -d /project ]]; then
+        info "  Project:    /project (synced from host)"
+    fi
+    info ""
+    info "Quick start:"
+    info "  vagrant ssh"
+    info "  cd /project && make build   # or whatever your project uses"
+    info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+}
+
+# Tests source this file to call single functions.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main
 fi
-info ""
-info "Quick start:"
-info "  vagrant ssh"
-info "  cd /project && make build   # or whatever your project uses"
-info "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

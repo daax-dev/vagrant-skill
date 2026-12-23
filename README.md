@@ -15,7 +15,7 @@
 Provides disposable, fully-provisioned Ubuntu 24.04 VMs for safe experimentation:
 
 - **Full sudo access** — agents and humans can do anything without risk to the host
-- **Pre-installed tooling** — Go 1.24, Docker, mage, build-essential, network tools
+- **Pre-installed tooling** — Go 1.27, Docker, mage, build-essential, network tools
 - **Nested KVM** — hardware virtualization passthrough (Linux with libvirt)
 - **Configurable** — sync any project, adjust CPU/RAM/Go version via env vars
 - **Destroy and recreate** — VMs are ephemeral, nothing persists unless you want it
@@ -127,7 +127,7 @@ vagrant destroy -f
 | `VM_BOX` | bento/ubuntu-24.04 | Base box name |
 | `VM_BOX_URL` | unset | Where to get the box: a `metadata.json` or `.box` file, as a `file://` or `https://` URL |
 | `VM_BOX_VERSION` | unset (latest) | Box version; leave unset when `VM_BOX_URL` is a `.box` file |
-| `GO_VERSION` | 1.24.3 | Go version to install |
+| `GO_VERSION` | 1.27.5 | Go version to install |
 
 ```bash
 PROJECT_SRC=~/myapp VM_CPUS=8 VM_MEMORY=8192 vagrant up
@@ -201,7 +201,7 @@ cd vagrant
 vagrant up --provider=parallels
 ```
 
-**Verified working:** macOS 26.3, Apple Silicon (arm64), Parallels Desktop, Vagrant 2.4.9, bento/ubuntu-24.04 arm64 box. Setup provisions Go 1.24.3 (arm64), Docker, mage. 11/11 checks pass.
+**Verified working:** macOS 26.3, Apple Silicon (arm64), Parallels Desktop, Vagrant 2.4.9, bento/ubuntu-24.04 arm64 box. Setup provisions Go (arm64), Docker, mage. 11/11 checks pass.
 
 **KVM note:** Nested KVM is not available on Mac (no `/dev/kvm`). The VM still provides Docker, Go, mage, and full sudo. If you need nested KVM (e.g., for Firecracker microVM testing), use a Linux host.
 
@@ -268,7 +268,7 @@ vagrant ssh -c "sudo /project/scripts/my-setup.sh"
 | Tool | Version | Notes |
 |------|---------|-------|
 | Ubuntu | 24.04 LTS | bento/ubuntu-24.04 box |
-| Go | 1.24.3 | arm64 or amd64 auto-detected |
+| Go | 1.27.5 | arm64 or amd64 auto-detected |
 | Docker | Latest CE | Daemon running, vagrant user in docker group |
 | mage | Latest | Go build tool |
 | build-essential | System | gcc, make, etc. |

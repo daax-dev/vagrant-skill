@@ -7,7 +7,7 @@ Detailed reference of what's installed inside the VM and where to find it.
 | Tool | Version | Install Method | Notes |
 |------|---------|---------------|-------|
 | Ubuntu | 24.04 LTS | Base box (bento/ubuntu-24.04) | arm64 or amd64 |
-| Go | 1.24.3 (configurable) | Binary download from go.dev | SHA256 verified |
+| Go | 1.27.5 (configurable) | Binary download from go.dev | SHA256 verified |
 | Docker | Latest CE | Official Docker repo | Daemon running, vagrant user in docker group |
 | mage | Latest | `go install` | Go build tool |
 | build-essential | System | apt-get | gcc, make, etc. |

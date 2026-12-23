@@ -22,7 +22,7 @@ deliberately. The "runtime" is the contributor toolchain plus the VM the skill p
 
 ## Provisioned VM (what the skill installs)
 - Ubuntu 24.04, full sudo, Docker CE, Go, mage, optional nested KVM. See `references/vm-contents.md` for the authoritative inventory.
-- Configurable via env vars before `vagrant up`: `VM_CPUS` (default 4), `VM_MEMORY` (default 4096 MB), `PROJECT_SRC`, `VM_BOX`, `VM_BOX_URL`, `VM_BOX_VERSION`, `VM_FORWARD_AGENT`.
+- Configurable via env vars before `vagrant up`: `VM_CPUS` (default 4), `VM_MEMORY` (default 4096 MB), `PROJECT_SRC`, `VM_BOX`, `VM_BOX_URL`, `VM_BOX_VERSION`, `VM_FORWARD_AGENT`, `GO_VERSION`.
 
 ## Build / Package
 - npm package `@daax-dev/vagrant-skill`; Node engine `>=22.14.0`. `package.json` `files`: `SKILL.md`, `Vagrantfile`, `scripts/`, `references/`, `LICENSE`. `publishConfig.access: public`.
