@@ -42,7 +42,7 @@ For each active language, this file records:
 ---
 
 ## Tests (bats-core)
-- Unit (no VM): `test/scripts.bats`, `test/skill.bats`, `test/vagrantfile.bats`, `test/box_source.bats`, `test/isolation.bats`, `test/go_install.bats`, `test/workflows.bats` — run by `make test` (alias `test-unit`).
+- Unit (no VM): `test/scripts.bats`, `test/skill.bats`, `test/vagrantfile.bats`, `test/box_source.bats`, `test/isolation.bats`, `test/go_install.bats`, `test/workflows.bats` — run by `make test` (alias `test-unit`). Needs `ruby` and `jq`.
 - Integration (boots a real VM, requires Vagrant + provider): `test/integration.bats` — run by `make test-integration`.
 - End-to-end examples: `examples/<name>/test/e2e.bats` — boot the example VM, run bats, tear down (`vagrant destroy -f`). bats exits non-zero on any failure.
 - No coverage threshold is enforced; correctness is asserted by the bats suites passing.

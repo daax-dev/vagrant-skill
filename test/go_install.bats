@@ -15,10 +15,16 @@ setup() {
   fake_go 1.0.0 > "$ROOT/usr/local/go/bin/go"
   chmod +x "$ROOT/usr/local/go/bin/go"
 
+  # The VM has sha256sum; older macOS hosts running this test only have shasum.
+  if ! command -v sha256sum > /dev/null; then
+    printf '#!/bin/sh\nexec shasum -a 256 "$@"\n' > "$STUBS/sha256sum"
+    chmod +x "$STUBS/sha256sum"
+  fi
+
   # What the stub "tarball" contains, and the checksum list that matches it.
   export CALLS TARBALL_BODY="tarball" CURL_FAIL=""
   local sum
-  sum="$(printf '%s' "$TARBALL_BODY" | sha256sum | cut -d' ' -f1)"
+  sum="$(printf '%s' "$TARBALL_BODY" | PATH="$STUBS:$PATH" sha256sum | cut -d' ' -f1)"
   export CHECKSUMS="[{\"version\":\"go9.9.9\",\"files\":[{\"filename\":\"go9.9.9.linux-amd64.tar.gz\",\"sha256\":\"$sum\"}]}]"
 
   cat > "$STUBS/curl" <<'STUB'
