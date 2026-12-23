@@ -11,7 +11,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
 
@@ -35,7 +35,7 @@ jobs:
 
       - name: Install Ruby
         if: steps.check.outputs.skip == 'false'
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.3"
 
@@ -49,7 +49,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.check.outputs.skip == 'false'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
@@ -59,21 +59,21 @@ jobs:
         run: |
           mkdir -p /tmp/vagrant
           cp -r ./* ./.* /tmp/vagrant/ 2>/dev/null || true
-          npx --yes skills-ref validate /tmp/vagrant
+          npx --yes skills-ref@0.1.5 validate /tmp/vagrant
+
+      # Both steps skip a version the registry already has, so a release that
+      # fails part-way can be re-run. The tag comes last and marks it complete.
+      - name: Publish to npm
+        if: steps.check.outputs.skip == 'false'
+        run: .github/scripts/publish.sh npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish to ClawHub
         if: steps.check.outputs.skip == 'false'
-        run: |
-          npx --yes clawhub@latest login --token "$CLAWHUB_TOKEN" --no-browser
-          npx --yes clawhub@latest publish . --version "${{ steps.pkg.outputs.version }}"
+        run: .github/scripts/publish.sh clawhub
         env:
           CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
-
-      - name: Publish to npm
-        if: steps.check.outputs.skip == 'false'
-        run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub release
         if: steps.check.outputs.skip == 'false'

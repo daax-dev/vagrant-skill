@@ -21,7 +21,7 @@ For each active language, this file records:
 - Version target: bash 5.x (Ubuntu 24.04 guest; macOS/Linux hosts).
 - Scope: `scripts/setup.sh`, `scripts/verify.sh`, inline provisioning in `Vagrantfile`, and `examples/*/test/e2e.bats` helpers.
 - Formatter: none. Match existing style (4-space indent, aligned comment banners).
-- Linter: `shellcheck` — `make lint` runs `shellcheck scripts/setup.sh scripts/verify.sh`. Must be clean.
+- Linter: `shellcheck` — `make lint` runs `shellcheck scripts/setup.sh scripts/verify.sh .github/scripts/publish.sh`. Must be clean.
 - Style: `set -euo pipefail` in every script. Quote all expansions. No `eval`. All scripts must be **idempotent** (`vagrant provision` re-runs safely).
 - Validation: bats-core suites assert structure and behavior (`test/scripts.bats`).
 
@@ -42,7 +42,7 @@ For each active language, this file records:
 ---
 
 ## Tests (bats-core)
-- Unit (no VM): `test/scripts.bats`, `test/skill.bats`, `test/vagrantfile.bats`, `test/box_source.bats`, `test/isolation.bats`, `test/go_install.bats` — run by `make test` (alias `test-unit`).
+- Unit (no VM): `test/scripts.bats`, `test/skill.bats`, `test/vagrantfile.bats`, `test/box_source.bats`, `test/isolation.bats`, `test/go_install.bats`, `test/workflows.bats` — run by `make test` (alias `test-unit`).
 - Integration (boots a real VM, requires Vagrant + provider): `test/integration.bats` — run by `make test-integration`.
 - End-to-end examples: `examples/<name>/test/e2e.bats` — boot the example VM, run bats, tear down (`vagrant destroy -f`). bats exits non-zero on any failure.
 - No coverage threshold is enforced; correctness is asserted by the bats suites passing.
